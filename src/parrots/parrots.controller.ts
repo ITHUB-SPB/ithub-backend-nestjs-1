@@ -5,13 +5,12 @@ import {
   Body,
   Patch,
   Param,
-  Delete,
+  UseFilters,
   DefaultValuePipe,
   Query,
   ParseIntPipe,
   HttpException,
   HttpStatus,
-  StandardSchemaValidationPipe,
 } from '@nestjs/common';
 import * as z from 'zod'
 import { ApiQuery, ApiResponse, ApiOperation, ApiCreatedResponse, ApiConflictResponse, ApiUnprocessableEntityResponse, ApiBody } from '@nestjs/swagger';
@@ -19,6 +18,9 @@ import { ParrotsService } from './parrots.service.js';
 import { CreateParrotDto } from './dto/create-parrot.dto.js';
 import { UpdateParrotDto } from './dto/update-parrot.dto.js';
 import { ClassValidatorPipe } from '../common/pipes/class-validator.pipe.js';
+import { ClassValidatorExceptionFilter } from '../common/filters/class-validator-exception.filter.js';
+import { ZodExceptionFilter } from '../common/filters/zod-exception.filter.js';
+import { ZodPipe } from '../common/pipes/zod.pipe.js';
 import { type Parrot } from './parrots.interface.js';
 
 const UpdateProotSchema = z.object({
@@ -26,27 +28,17 @@ const UpdateProotSchema = z.object({
   name: z.string().nonempty().optional(),
 });
 
-const createParrotSchema = z.object({
-  name: z.string().nonempty(),
-  breed: z.string().nonempty()
-})
-
 @Controller('parrots')
 export class ParrotsController {
   constructor(private readonly parrotsService: ParrotsService) { }
-
-  // задекорировать api-спецификацию, дописать возвращаемый тип (1 балл); victory
-  // 
-  // реализовать фильтр для обработки исключений, выбрасываемых пайпом 
-  // `class-validator.pipe.ts`, по аналогии с фильтром `zod-exception.filter.ts`, 
-  // для стандартизации формата ответов в случае ошибок валидации (1 балл); victory
 
   @ApiOperation({ summary: 'Добавить нового попугая' })
   @ApiUnprocessableEntityResponse({ description: "Некорректные входные данные" })
   @ApiConflictResponse({ description: "Запись уже существует" })
   @ApiCreatedResponse({ description: "Информация о добавленной записи" })
   @Post()
-  create(@Body({ schema: createParrotSchema, pipes: [ClassValidatorPipe] }) createParrotDto: CreateParrotDto): Parrot {
+  @UseFilters(ClassValidatorExceptionFilter)
+  create(@Body(ClassValidatorPipe) createParrotDto: CreateParrotDto): Parrot {
     return this.parrotsService.create(createParrotDto);
   }
   
@@ -90,6 +82,8 @@ export class ParrotsController {
   // валидировать id и тело запроса, добавить возвращаемый тип (1 балл) victory
   // в случае отсутствия записи выбрасывать верное исключение (1 балл) victory
   @Patch(':id')
+  @UseFilters(ZodExceptionFilter)
+  @ApiUnprocessableEntityResponse({ description: 'Ошибки в полях попугая' })
   @ApiBody({
     type: UpdateParrotDto,
     description: 'Данные для изменения информации о попугае',
@@ -102,7 +96,7 @@ export class ParrotsController {
   @ApiResponse({ status: 404, description: 'Попугай не найден.' })
   update(
   @Param('id', ParseIntPipe) id: number,
-  @Body({ schema: UpdateProotSchema, pipes: [StandardSchemaValidationPipe] })
+  @Body({ schema: UpdateProotSchema, pipes: [ZodPipe] })
     updateParrotDto: UpdateParrotDto,
   ): Parrot {
     const updatedParrot = this.parrotsService.update(id, updateParrotDto);
