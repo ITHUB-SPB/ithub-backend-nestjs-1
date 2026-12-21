@@ -5,5 +5,8 @@ export class CreateDogDto {
 
 export class UpdateDogDto {
   id: number;
-  value: number;
+  value: {
+    name?: string;
+    age?: number;
+  };
 }

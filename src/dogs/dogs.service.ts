@@ -1,37 +1,41 @@
 import { Injectable } from '@nestjs/common';
-import type { Dog } from './dogs.interface.js';
+import { Dog } from './dogs.interface.js';
 
 @Injectable()
 export class DogsService {
-  private dogs: Dog[];
+  private dogs: Dog[] = [];
 
-  constructor() {
-    this.dogs = [{ id: 1, name: 'rex', age: 3 }];
+  findAll(search?: string): Dog[] {
+    if (!search) return this.dogs;
+    return this.dogs.filter(d =>
+      d.name.toLowerCase().includes(search.toLowerCase()),
+    );
   }
 
-  // дописать реализацию, обрабатывать строку поиска (1 балл)
-  findAll(): Dog[] {
-    return this.dogs;
+  findOne(id: number): Dog | undefined {
+    return this.dogs.find(d => d.id === id);
   }
-
-  // дописать реализацию в соответствии с контроллером (1 балл)
-  findOne() { }
 
   create(name: string, age: number): Dog {
-    const lastId = Math.max(...this.dogs.map(({ id }) => id))
-    this.dogs.push({ id: lastId + 1, name, age });
-    return this.dogs.at(-1)!;
+    const newDog: Dog = {
+      id: this.dogs.length + 1,
+      name,
+      age,
+    };
+    this.dogs.push(newDog);
+    return newDog;
   }
 
-  update(id: number, newAge: number): Dog | null {
-    const record = this.dogs.find((dog) => dog.id === id)
+  update(
+    id: number,
+    value: { name?: string; age?: number },
+  ): Dog | undefined {
+    const dog = this.dogs.find(d => d.id === id);
+    if (!dog) return undefined;
 
-    if (!record) {
-      return null
-    }
+    if (value.name !== undefined) dog.name = value.name;
+    if (value.age !== undefined) dog.age = value.age;
 
-    record.age = newAge
-    return record;
+    return dog;
   }
-
 }
