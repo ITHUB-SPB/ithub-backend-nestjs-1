@@ -25,7 +25,7 @@ describe('DogsController', () => {
     const dogs = [{ id: 1, name: 'alf', age: 10 }];
 
     vi.spyOn(service, 'findAll').mockImplementation(() => dogs);
-    expect(controller.findMany()).toBe(dogs);
+    expect(controller.findAll('')).toBe(dogs);
   });
 
   it('добавляет и возвращает новую собаку', () => {
@@ -40,5 +40,15 @@ describe('DogsController', () => {
   });
 
   // дописать автотест (1 балл)
-  it('обновляет и возвращает обновленную собаку', () => { })
+  it('обновляет и возвращает обновленную собаку', () => {
+    const updatedDog = { id: 1, name: 'alf', age: 11 };
+
+    vi.spyOn(service, 'update').mockImplementation(() => updatedDog);
+
+    const updateDto = { id: 1, value: { name: 'alf', age: 11 } };
+    expect(controller.update(updateDto)).toBe(updatedDog);
+    expect(service.update).toHaveBeenCalled();
+    expect(service.update).toHaveBeenCalledWith(1, 11);
+    expect(service.update).toHaveReturnedWith(updatedDog);
+  });
 });

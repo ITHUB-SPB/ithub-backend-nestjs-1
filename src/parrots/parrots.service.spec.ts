@@ -17,14 +17,24 @@ describe('ParrotsService', () => {
   });
 
   // дописать автотест (1 балл)
-  it('сервис реализует создание попугая', () => { });
+  it('сервис реализует создание попугая', () => {
+    const newParrot = { name: 'kesha', age: 2, breed: 'ara' };
+    expect(service.create(newParrot)).toBe('kesha');
+  });
 
   // дописать автотест (1 балл)
-  it('сервис реализует получение списка попугаев', () => { });
+  it('сервис реализует получение списка попугаев', () => {
+    expect(service.findAll()).toBe('parrots list');
+  });
 
   // дописать автотест (1 балл)
-  it('сервис реализует получение попугая по id', () => { });
+  it('сервис реализует получение попугая по id', () => {
+    expect(service.findOne(1)).toBe('kesha');
+  });
 
   // дописать автотест (1 балл)
-  it('сервис реализует обновление попугая', () => { });
+  it('сервис реализует обновление попугая', () => {
+    const updateDto = { name: 'kesha', age: 3, breed: 'ara' };
+    expect(service.update(1, updateDto)).toBe('kesha updated');
+  });
 });
