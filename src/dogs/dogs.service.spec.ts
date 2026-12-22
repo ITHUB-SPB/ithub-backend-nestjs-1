@@ -26,9 +26,13 @@ describe('ParrotsService', () => {
     expect(service.create('alf', 10)).toStrictEqual(newDog);
   });
 
-  // дописать автотест (1 балл)
-  it('сервис реализует выдачу собаки по id', () => { });
+  it('сервис реализует выдачу собаки по id', () => {
+    const dog = { id: 1, name: 'rex', age: 3 };
+    expect(service.findOne(1)).toStrictEqual(dog);
+  });
 
-  // дописать автотест (1 балл)
-  it('сервис реализует обновление собаки', () => { });
+  it('сервис реализует обновление собаки', () => {
+    const updatedDog = { id: 1, name: 'alf', age: 11 };
+    expect(service.update(1, 11)).toStrictEqual(updatedDog);
+  });
 });
