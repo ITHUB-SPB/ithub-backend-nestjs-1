@@ -1,112 +1,81 @@
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Get,
-  NotFoundException,
-  Param,
-  Patch,
-  Post,
-  Query,
-  UseFilters,
-} from '@nestjs/common';
-import {
-  ApiBadRequestResponse,
-  ApiBearerAuth,
-  ApiBody,
-  ApiCreatedResponse,
-  ApiNotFoundResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiParam,
-  ApiQuery,
-  ApiTags,
-  ApiUnauthorizedResponse,
-  ApiUnprocessableEntityResponse,
-} from '@nestjs/swagger';
-import { ValidationErrorDto } from '../common/dto/validation-error.dto.js';
-import * as z from 'zod';
-import { ZodExceptionFilter } from '../common/filters/zod-exception.filter.js';
-import { PositiveIdPipe } from '../common/pipes/positive-id.pipe.js';
-import { ZodPipe } from '../common/pipes/zod.pipe.js';
-import { CreateDogDto, DogDto, UpdateDogDto } from './dogs.dto.js';
-import type { Dog } from './dogs.interface.js';
+import { Controller, Get, Post, Body, Patch, HttpException, Param, DefaultValuePipe, ParseIntPipe, Query, UseFilters, UseGuards, HttpStatus, StandardSchemaValidationPipe } from '@nestjs/common';
+import { ApiQuery } from '@nestjs/swagger';
+import * as z from 'zod'
+import { ApiCreatedResponse, ApiConflictResponse, ApiUnprocessableEntityResponse, ApiOperation } from '@nestjs/swagger'
+import { CreateDogDto, UpdateDogDto } from './dogs.dto.js';
 import { DogsService } from './dogs.service.js';
+import { type Dog } from './dogs.interface.js';
+import { NumericSelectPipe } from '../common/pipes/select.pipe.js';
 
-const digits = z.string().regex(/^\d+$/).transform(Number);
-const age = z.union([z.int().min(0), digits]).pipe(z.int().min(0));
+import { ZodExceptionFilter } from '../common/filters/zod-exception.filter.js';
+import { ZodPipe } from '../common/pipes/zod.pipe.js';
+import { AuthGuard } from '../common/guards/auth.guard.js';
+
+
 const createDogSchema = z.object({
-  name: z.string().trim().min(1).meta({ example: 'Рекс' }),
-  age: age.meta({ example: 3 }),
-});
-const updateDogSchema = z.object({
-  id: z
-    .union([z.int().positive(), digits])
-    .pipe(z.int().positive())
-    .meta({ example: 1 }),
-  value: age.meta({ description: 'Новый возраст', example: 4 }),
-});
+  name: z.string().nonempty(),
+  age: z.coerce.number().int().min(0)
+})
 
-@ApiTags('Собаки')
-@UseFilters(ZodExceptionFilter)
+const dogSchema = z.object({
+  id: z.int().min(1),
+  name: z.string().nonempty(),
+  age: z.coerce.number().int().min(0)
+})
+
 @Controller('dogs')
 export class DogsController {
-  constructor(private readonly dogsService: DogsService) {}
+  constructor(private readonly dogsService: DogsService) { }
 
+  // задекорировать api-спецификацию (1 балл)
+  // @ApiOperation, @ApiResponse
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    default: null
+  })
   @Get()
-  @ApiOperation({ summary: 'Получить собак или найти по части имени' })
-  @ApiQuery({ name: 'search', required: false, type: String, example: 'rex' })
-  @ApiOkResponse({ type: [DogDto], description: 'Список собак' })
-  @ApiBadRequestResponse({ description: 'Ожидается одна строка поиска' })
-  findAll(@Query('search') search?: string): Dog[] {
-    if (search != null && typeof search !== 'string') {
-      throw new BadRequestException('Укажите одну строку поиска');
-    }
+  findAll(@Query('search', new DefaultValuePipe(null)) search: string): Dog[] {
     return this.dogsService.findAll(search);
   }
 
+  // задекорировать api-спецификацию (1 балл)
+  // @ApiOperation, @ApiQuery, @ApiResponse
+  // @UseGuards(AuthGuard)
   @Get(':id')
-  @ApiOperation({ summary: 'Найти собаку по ID' })
-  @ApiParam({ name: 'id', schema: { type: 'integer', minimum: 1 }, example: 1 })
-  @ApiOkResponse({ type: DogDto, description: 'Найденная собака' })
-  @ApiBadRequestResponse({ description: 'Некорректный ID' })
-  @ApiNotFoundResponse({ description: 'Собака не найдена' })
-  findOne(@Param('id', PositiveIdPipe) id: number): Dog {
-    const dog = this.dogsService.findOne(id);
-    if (!dog) throw new NotFoundException('Собака не найдена');
-    return dog;
+  findOne(@Param('id', ParseIntPipe) id: number): string {
+    const record = this.dogsService.findOne(id)
+
+    if (!record) {
+      throw new HttpException('Кот не найден', HttpStatus.NOT_FOUND)
+    }
+
+    return record;
   }
 
+  @ApiOperation({ summary: 'Добавить нового пса' })
+  @ApiUnprocessableEntityResponse({ description: "Некорректные входные данные" })
+  @ApiConflictResponse({ description: "Запись уже существует" })
+  @ApiCreatedResponse({ description: "Информация о добавленной записи" })
+  // @UseFilters(ZodExceptionFilter)
   @Post()
-  @ApiOperation({ summary: 'Добавить собаку' })
-  @ApiBearerAuth()
-  @ApiBody({ type: CreateDogDto })
-  @ApiCreatedResponse({ type: DogDto, description: 'Собака добавлена' })
-  @ApiUnauthorizedResponse({ description: 'Отсутствует Bearer-токен' })
-  @ApiUnprocessableEntityResponse({
-    type: ValidationErrorDto,
-    description: 'Некорректное имя или возраст',
-  })
-  create(
-    @Body({ schema: createDogSchema, pipes: [ZodPipe] }) dto: CreateDogDto,
-  ): Dog {
-    return this.dogsService.create(dto.name, dto.age);
+  create(@Body({ schema: createDogSchema, pipes: [StandardSchemaValidationPipe] }) createDogDto: CreateDogDto): Dog {
+    return this.dogsService.create(createDogDto.name, createDogDto.age);
   }
 
+  // задекорировать api-спецификацию (1 балл)
+  // @ApiOperation, @ApiBody, @ApiResponse
   @Patch()
-  @ApiOperation({ summary: 'Изменить возраст собаки' })
-  @ApiBody({ type: UpdateDogDto })
-  @ApiOkResponse({ type: DogDto, description: 'Обновлённая запись' })
-  @ApiNotFoundResponse({ description: 'Собака не найдена' })
-  @ApiUnprocessableEntityResponse({
-    type: ValidationErrorDto,
-    description: 'Некорректный ID или возраст',
-  })
   update(
-    @Body({ schema: updateDogSchema, pipes: [ZodPipe] }) dto: UpdateDogDto,
+    @Body({ schema: updateDogSchema, pipes: [ZodPipe] })
+    updateDogDto: z.infer<typeof updateDogSchema>,
   ): Dog {
-    const dog = this.dogsService.update(dto.id, dto.value);
-    if (!dog) throw new NotFoundException('Собака не найдена');
-    return dog;
+    const updatedDog = this.dogsService.update(updateDogDto.id, updateDogDto.value);
+
+    if (!updatedDog) {
+      throw new HttpException('Пёс не найден', HttpStatus.NOT_FOUND)
+    }
+
+    return updatedDog;
   }
 }
