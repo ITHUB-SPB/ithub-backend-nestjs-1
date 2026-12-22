@@ -6,7 +6,7 @@ export type SelectValue<TValue> = {
 }
 
 class SelectPipe<TInitial, TResult> implements PipeTransform<TInitial, TResult> {
-    transform(value: TInitial, metadata: ArgumentMetadata): TResult {
+    transform(value: TInitial, _metadata: ArgumentMetadata): TResult {
         if (
             !(typeof value === 'object')
             || value === null
