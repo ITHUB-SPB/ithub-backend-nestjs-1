@@ -14,6 +14,7 @@ async function bootstrap() {
     .setTitle('Animals')
     .setDescription('Документация')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
 
   const documentFactory = () => SwaggerModule.createDocument(app, config);

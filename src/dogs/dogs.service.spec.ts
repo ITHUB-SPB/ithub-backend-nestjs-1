@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DogsService } from './dogs.service.js';
 
-describe('ParrotsService', () => {
+describe('DogsService', () => {
   let service: DogsService;
 
   beforeEach(async () => {
@@ -22,13 +22,28 @@ describe('ParrotsService', () => {
   });
 
   it('сервис реализует добавление собаки', () => {
-    const newDog = { id: 1, name: 'alf', age: 10 };
+    const newDog = { id: 2, name: 'alf', age: 10 };
     expect(service.create('alf', 10)).toStrictEqual(newDog);
   });
 
-  // дописать автотест (1 балл)
-  it('сервис реализует выдачу собаки по id', () => { });
+  it('ищет по части имени без учёта регистра и пробелов по краям', () => {
+    const dog = service.create('Альф', 2);
+    expect(service.findAll(' ЛЬ ')).toEqual([dog]);
+    expect(service.findAll('  ')).toHaveLength(2);
+    expect(service.findAll('Jack')).toEqual([]);
+  });
 
-  // дописать автотест (1 балл)
-  it('сервис реализует обновление собаки', () => { });
+  it('возвращает собаку по ID или null', () => {
+    expect(service.findOne(1)).toEqual({ id: 1, name: 'rex', age: 3 });
+    expect(service.findOne(99)).toBeNull();
+  });
+
+  it('обновляет возраст только указанной собаки', () => {
+    service.create('Jack', 5);
+    const updated = { id: 1, name: 'rex', age: 0 };
+    expect(service.update(1, 0)).toEqual(updated);
+    expect(service.findOne(1)).toEqual(updated);
+    expect(service.findOne(2)?.age).toBe(5);
+    expect(service.update(99, 3)).toBeNull();
+  });
 });

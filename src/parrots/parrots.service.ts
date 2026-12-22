@@ -1,26 +1,32 @@
 import { Injectable } from '@nestjs/common';
-import { CreateParrotDto } from './dto/create-parrot.dto.js';
-import { UpdateParrotDto } from './dto/update-parrot.dto.js';
+import type { CreateParrotDto } from './dto/create-parrot.dto.js';
+import type { UpdateParrotDto } from './dto/update-parrot.dto.js';
+import type { Parrot } from './entities/parrot.entity.js';
 
 @Injectable()
 export class ParrotsService {
-  // реализовать и типизировать (1 балл)
-  create(createParrotDto: CreateParrotDto) {
-    return 'This action adds a new parrot';
+  private readonly parrots: Parrot[] = [];
+  private nextId = 1;
+
+  create({ name, breed }: CreateParrotDto): Parrot {
+    const parrot = { id: this.nextId++, name, breed };
+    this.parrots.push(parrot);
+    return parrot;
   }
 
-  // реализовать и типизировать  (1 балл)
-  findAll() {
-    return `This action returns all parrots`;
+  findAll(): Parrot[] {
+    return this.parrots;
   }
 
-  // реализовать и типизировать  (1 балл)
-  findOne(id: number) {
-    return `This action returns a #${id} parrot`;
+  findOne(id: number): Parrot | null {
+    return this.parrots.find((parrot) => parrot.id === id) ?? null;
   }
 
-  // реализовать и типизировать (1 балл)
-  update(id: number, updateParrotDto: UpdateParrotDto) {
-    return `This action updates a #${id} parrot`;
+  update(id: number, { name, breed }: UpdateParrotDto): Parrot | null {
+    const parrot = this.findOne(id);
+    if (!parrot) return null;
+    if (name !== undefined) parrot.name = name;
+    if (breed !== undefined) parrot.breed = breed;
+    return parrot;
   }
 }
